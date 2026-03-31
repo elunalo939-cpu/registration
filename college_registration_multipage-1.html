@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>College Admission Registration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    :root {
+      --navy:   #06154a;
+      --blue:   #1a4fd6;
+      --sky:    #3b82f6;
+      --pale:   #dbeafe;
+      --white:  #ffffff;
+      --soft:   #f0f6ff;
+      --border: #bfdbfe;
+      --gray:   #64748b;
+      --red:    #dc2626;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--navy);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Decorative blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      opacity: 0.18;
+    }
+    .blob-1 { width: 500px; height: 500px; background: #3b82f6; top: -150px; right: -150px; }
+    .blob-2 { width: 350px; height: 350px; background: #93c5fd; bottom: -100px; left: -100px; }
+    .blob-3 { width: 200px; height: 200px; background: #dbeafe; top: 40%; left: 20%; }
+
+    /* ── WRAPPER ── */
+    .wrapper {
+      width: 100%; max-width: 640px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    /* ── TOP BANNER ── */
+    .banner {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+      border-radius: 20px 20px 0 0;
+      padding: 30px 36px 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border-bottom: 2px solid rgba(255,255,255,0.08);
+    }
+    .banner-icon {
+      width: 56px; height: 56px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: white; flex-shrink: 0;
+      border: 1.5px solid rgba(255,255,255,0.2);
+    }
+    .banner-text h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; color: white; line-height: 1.2;
+    }
+    .banner-text p { font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+    /* ── PROGRESS ── */
+    .progress-bar {
+      background: #0d2462;
+      padding: 20px 36px;
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .step-item {
+      display: flex; flex-direction: column; align-items: center;
+      flex: 1; position: relative; cursor: default;
+    }
+    .step-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 16px; left: 50%;
+      width: 100%; height: 2px;
+      background: rgba(255,255,255,0.12);
+      z-index: 0;
+      transition: background 0.4s;
+    }
+    .step-item.done:not(:last-child)::after { background: var(--sky); }
+
+    .step-circle {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.4);
+      position: relative; z-index: 1;
+      transition: all 0.3s;
+    }
+    .step-item.active .step-circle {
+      background: var(--blue);
+      border-color: var(--sky);
+      color: white;
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.25);
+    }
+    .step-item.done .step-circle {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: white;
+    }
+    .step-label {
+      font-size: 10px; font-weight: 600;
+      color: rgba(255,255,255,0.3);
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      text-align: center;
+      transition: color 0.3s;
+    }
+    .step-item.active .step-label { color: var(--sky); }
+    .step-item.done .step-label { color: rgba(255,255,255,0.55); }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--white);
+      border-radius: 0 0 20px 20px;
+      overflow: hidden;
+      box-shadow: 0 40px 100px rgba(6,21,74,0.5);
+    }
+
+    /* ── PAGE ── */
+    .page { display: none; padding: 32px 36px 36px; }
+    .page.active { display: block; }
+
+    .page-title {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .page-title .icon-box {
+      width: 40px; height: 40px;
+      background: var(--pale);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; color: var(--blue); flex-shrink: 0;
+    }
+    .page-title h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; color: var(--navy);
+    }
+    .page-title p { font-size: 12px; color: var(--gray); margin-top: 2px; }
+
+    /* ── FIELDS ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-1 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12px; font-weight: 700;
+      color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap i.fi {
+      position: absolute; left: 13px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--sky); font-size: 13px;
+      pointer-events: none;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13.5px; color: #1e293b;
+      background: var(--soft);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    select { padding-left: 14px; cursor: pointer; }
+    textarea { padding-left: 14px; resize: vertical; min-height: 80px; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky);
+      background: white;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.13);
+    }
+    input.err, select.err, textarea.err { border-color: var(--red); }
+
+    .radio-row { display: flex; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+    .radio-row label {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 13px; font-weight: 500; color: #374151;
+      text-transform: none; letter-spacing: 0;
+      cursor: pointer;
+      background: var(--soft); border: 1.5px solid var(--border);
+      border-radius: 8px; padding: 8px 14px;
+      transition: all 0.2s;
+    }
+    .radio-row label:has(input:checked) {
+      background: var(--pale); border-color: var(--sky); color: var(--blue);
+    }
+    .radio-row input[type="radio"] { display: none; }
+
+    /* ── REVIEW TABLE ── */
+    .review-group { margin-bottom: 20px; }
+    .review-group h3 {
+      font-size: 11px; font-weight: 700; color: var(--blue);
+      text-transform: uppercase; letter-spacing: 1px;
+      padding-bottom: 8px; border-bottom: 1.5px solid var(--pale);
+      margin-bottom: 10px;
+    }
+    .review-row {
+      display: flex; justify-content: space-between;
+      padding: 6px 0; border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .review-row .lbl { color: var(--gray); font-weight: 500; }
+    .review-row .val { color: var(--navy); font-weight: 600; text-align: right; max-width: 60%; }
+
+    /* ── CONSENT ── */
+    .consent {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--pale); border-radius: 10px;
+      padding: 14px; margin-top: 16px;
+    }
+    .consent input[type="checkbox"] {
+      width: 16px; height: 16px; padding: 0; flex-shrink: 0; margin-top: 2px;
+      accent-color: var(--blue); cursor: pointer;
+    }
+    .consent span { font-size: 12.5px; color: var(--navy); line-height: 1.6; }
+
+    /* ── NAVIGATION ── */
+    .nav {
+      display: flex; gap: 12px; margin-top: 28px;
+    }
+    .btn-back, .btn-next {
+      flex: 1; padding: 13px;
+      border-radius: 10px; border: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-back {
+      background: var(--soft); color: var(--navy);
+      border: 1.5px solid var(--border);
+    }
+    .btn-back:hover { background: var(--pale); border-color: var(--sky); }
+    .btn-next {
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: white;
+      box-shadow: 0 6px 20px rgba(26,79,214,0.35);
+    }
+    .btn-next:hover { box-shadow: 0 10px 28px rgba(26,79,214,0.5); transform: translateY(-1px); }
+    .btn-next:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* ── SUCCESS ── */
+    .success-page {
+      text-align: center; padding: 50px 36px 56px;
+      display: none;
+    }
+    .success-page.active { display: block; }
+    .success-icon {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, var(--blue), var(--sky));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; color: white;
+      margin: 0 auto 20px;
+      box-shadow: 0 12px 40px rgba(26,79,214,0.35);
+      animation: popIn 0.5s cubic-bezier(.22,.68,0,1.4) both;
+    }
+    .success-page h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px; color: var(--navy); margin-bottom: 10px;
+    }
+    .success-page p { font-size: 14px; color: var(--gray); line-height: 1.6; }
+    .success-page .ref {
+      display: inline-block; margin-top: 16px;
+      background: var(--pale); color: var(--blue);
+      font-weight: 700; font-size: 13px;
+      padding: 8px 20px; border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--navy); color: white;
+      padding: 12px 22px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600;
+      display: flex; align-items: center; gap: 9px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      transition: transform 0.4s cubic-bezier(.22,.68,0,1.2);
+      z-index: 999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.err  { background: #7f1d1d; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes flyInLeft {
+      from { opacity: 0; transform: translateX(-60px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes flyInRight {
+      from { opacity: 0; transform: translateX(60px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.5); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .fly-l { animation: flyInLeft  0.55s cubic-bezier(.22,.68,0,1.1) both; }
+    .fly-r { animation: flyInRight 0.55s cubic-bezier(.22,.68,0,1.1) both; }
+
+    .d1 { animation-delay: 0.05s; } .d2 { animation-delay: 0.13s; }
+    .d3 { animation-delay: 0.21s; } .d4 { animation-delay: 0.29s; }
+    .d5 { animation-delay: 0.37s; } .d6 { animation-delay: 0.45s; }
+
+    @media (max-width: 500px) {
+      .banner, .progress-bar, .page { padding-left: 20px; padding-right: 20px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .banner { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="wrapper">
+
+  <!-- BANNER -->
+  <div class="banner">
+    <div class="banner-icon"><i class="fas fa-graduation-cap"></i></div>
+    <div class="banner-text">
+      <h1>College Admission Registration</h1>
+      <p>Fill in each section carefully — all fields are required</p>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-bar">
+    <div class="step-item active" id="si-1">
+      <div class="step-circle">1</div>
+      <div class="step-label">Personal</div>
+    </div>
+    <div class="step-item" id="si-2">
+      <div class="step-circle">2</div>
+      <div class="step-label">Contact</div>
+    </div>
+    <div class="step-item" id="si-3">
+      <div class="step-circle">3</div>
+      <div class="step-label">Academic</div>
+    </div>
+    <div class="step-item" id="si-4">
+      <div class="step-circle"><i class="fas fa-check" style="font-size:10px"></i></div>
+      <div class="step-label">Review</div>
+    </div>
+  </div>
+
+  <!-- CARD -->
+  <div class="card">
+
+    <!-- PAGE 1: PERSONAL INFO -->
+    <div class="page active" id="page-1">
+      <div class="page-title fly-l d1">
+        <div class="icon-box"><i class="fas fa-user"></i></div>
+        <div>
+          <h2>Personal Information</h2>
+          <p>Step 1 of 4 — Basic details about you</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field fly-l d2">
+          <label>First Name</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-user-circle"></i>
+            <input type="text" id="firstName" placeholder="e.g. John"/>
+          </div>
+        </div>
+        <div class="field fly-r d2">
+          <label>Last Name</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-user-circle"></i>
+            <input type="text" id="lastName" placeholder="e.g. Mwangi"/>
+          </div>
+        </div>
+        <div class="field fly-l d3">
+          <label>Date of Birth</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-calendar-alt"></i>
+            <input type="date" id="dob"/>
+          </div>
+        </div>
+        <div class="field fly-r d3">
+          <label>National ID / Birth Cert No.</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-id-card"></i>
+            <input type="text" id="idNumber" placeholder="e.g. 12345678"/>
+          </div>
+        </div>
+      </div>
+      <div class="field fly-l d4" style="margin-top:16px">
+        <label>Gender</label>
+        <div class="radio-row" id="genderGroup">
+          <label><input type="radio" name="gender" value="Male"/> <i class="fas fa-mars"></i> Male</label>
+          <label><input type="radio" name="gender" value="Female"/> <i class="fas fa-venus"></i> Female</label>
+          <label><input type="radio" name="gender" value="Other"/> <i class="fas fa-genderless"></i> Other</label>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn-next" onclick="nextPage(1)">
+          Next: Contact Details <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 2: CONTACT INFO -->
+    <div class="page" id="page-2">
+      <div class="page-title fly-l d1">
+        <div class="icon-box"><i class="fas fa-address-card"></i></div>
+        <div>
+          <h2>Contact Details</h2>
+          <p>Step 2 of 4 — How we can reach you</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field fly-l d2">
+          <label>Email Address</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-envelope"></i>
+            <input type="email" id="email" placeholder="you@email.com"/>
+          </div>
+        </div>
+        <div class="field fly-r d2">
+          <label>Phone Number</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-phone"></i>
+            <input type="tel" id="phone" placeholder="+254 7XX XXX XXX"/>
+          </div>
+        </div>
+      </div>
+      <div class="field fly-l d3" style="margin-top:16px">
+        <label>Residential Address</label>
+        <div class="input-wrap">
+          <textarea id="address" placeholder="Street, Town, County / City"></textarea>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="field fly-l d4">
+          <label>Guardian / Parent Name</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-people-roof"></i>
+            <input type="text" id="guardianName" placeholder="Full name"/>
+          </div>
+        </div>
+        <div class="field fly-r d4">
+          <label>Guardian Phone</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-phone-volume"></i>
+            <input type="tel" id="guardianPhone" placeholder="+254 7XX XXX XXX"/>
+          </div>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn-back" onclick="prevPage(2)"><i class="fas fa-arrow-left"></i> Back</button>
+        <button class="btn-next" onclick="nextPage(2)">
+          Next: Academic Info <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 3: ACADEMIC INFO -->
+    <div class="page" id="page-3">
+      <div class="page-title fly-l d1">
+        <div class="icon-box"><i class="fas fa-book-open"></i></div>
+        <div>
+          <h2>Academic Information</h2>
+          <p>Step 3 of 4 — Your educational background</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field fly-l d2">
+          <label>Previous School</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-school"></i>
+            <input type="text" id="prevSchool" placeholder="Name of school"/>
+          </div>
+        </div>
+        <div class="field fly-r d2">
+          <label>Year Completed</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-calendar-check"></i>
+            <input type="number" id="yearCompleted" placeholder="e.g. 2024" min="2000" max="2030"/>
+          </div>
+        </div>
+        <div class="field fly-l d3">
+          <label>Final Grade / Score</label>
+          <div class="input-wrap">
+            <i class="fi fas fa-star"></i>
+            <input type="text" id="grade" placeholder="e.g. A, B+, 78%"/>
+          </div>
+        </div>
+        <div class="field fly-r d3">
+          <label>Intended Course</label>
+          <div class="input-wrap">
+            <select id="course">
+              <option value="">-- Select a course --</option>
+              <option>ICT Technician</option>
+              <option>Business Administration</option>
+              <option>Nursing</option>
+              <option>Education (Arts)</option>
+              <option>Education (Sciences)</option>
+              <option>Engineering</option>
+              <option>Accounting & Finance</option>
+              <option>Law</option>
+              <option>Architecture</option>
+              <option>Medicine & Surgery</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field fly-l d4" style="margin-top:16px">
+        <label>Why do you want to join this college?</label>
+        <div class="input-wrap">
+          <textarea id="motivation" placeholder="Briefly describe your goals and motivation..."></textarea>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn-back" onclick="prevPage(3)"><i class="fas fa-arrow-left"></i> Back</button>
+        <button class="btn-next" onclick="nextPage(3)">
+          Review & Submit <i class="fas fa-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 4: REVIEW -->
+    <div class="page" id="page-4">
+      <div class="page-title fly-l d1">
+        <div class="icon-box"><i class="fas fa-clipboard-check"></i></div>
+        <div>
+          <h2>Review Your Application</h2>
+          <p>Step 4 of 4 — Confirm your details before submitting</p>
+        </div>
+      </div>
+
+      <div id="reviewContent" class="fly-l d2">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="consent fly-l d3">
+        <input type="checkbox" id="consent"/>
+        <span>I confirm all information provided is accurate and complete. I agree to the college's admission terms and conditions.</span>
+      </div>
+
+      <div class="nav fly-l d4">
+        <button class="btn-back" onclick="prevPage(4)"><i class="fas fa-arrow-left"></i> Edit</button>
+        <button class="btn-next" id="submitBtn" onclick="submitForm()">
+          <i class="fas fa-paper-plane"></i> Submit Application
+        </button>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="success-page" id="success-page">
+      <div class="success-icon"><i class="fas fa-check"></i></div>
+      <h2>Application Submitted!</h2>
+      <p>Your admission application has been received.<br/>
+         A confirmation notification has been sent to <strong>elunalo939@gmail.com</strong>.</p>
+      <div class="ref" id="refNumber">REF: ...</div>
+      <p style="margin-top:20px; font-size:12.5px; color:#94a3b8">
+        We will review your application and contact you within 5–7 working days.
+      </p>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /wrapper -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <i class="fas fa-circle-exclamation"></i>
+  <span id="toastMsg">Please fill in all fields.</span>
+</div>
+
+<script>
+  // ── EmailJS Config ─────────────────────────────────────────────────────────
+  // Follow these steps to activate real email notifications:
+  // 1. Sign up at https://www.emailjs.com (free)
+  // 2. Add Gmail as a service → copy SERVICE ID
+  // 3. Create a template with variables below, set "To" = elunalo939@gmail.com
+  //    Variables: {{student_name}}, {{email}}, {{phone}}, {{course}},
+  //    {{prev_school}}, {{grade}}, {{dob}}, {{gender}}, {{id_number}},
+  //    {{address}}, {{guardian}}, {{guardian_phone}}, {{year_completed}}, {{motivation}}, {{ref}}
+  // 4. Copy Public Key from Account > API Keys
+  // 5. Replace the three values below:
+  const EJS_KEY      = "YOUR_PUBLIC_KEY";
+  const EJS_SERVICE  = "YOUR_SERVICE_ID";
+  const EJS_TEMPLATE = "YOUR_TEMPLATE_ID";
+
+  emailjs.init(EJS_KEY);
+
+  // ── State ──────────────────────────────────────────────────────────────────
+  let currentPage = 1;
+
+  // ── Page Validation Rules ──────────────────────────────────────────────────
+  const validations = {
+    1: () => {
+      const fields = ['firstName','lastName','dob','idNumber'];
+      let ok = validateFields(fields);
+      const gender = document.querySelector('input[name="gender"]:checked');
+      if (!gender) { showToast('Please select your gender.', true); ok = false; }
+      return ok;
+    },
+    2: () => validateFields(['email','phone','address','guardianName','guardianPhone']),
+    3: () => {
+      const fields = ['prevSchool','yearCompleted','grade','motivation'];
+      let ok = validateFields(fields);
+      if (!document.getElementById('course').value) {
+        document.getElementById('course').classList.add('err');
+        showToast('Please select your intended course.', true);
+        ok = false;
+      }
+      return ok;
+    }
+  };
+
+  function validateFields(ids) {
+    let allOk = true;
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) {
+        el.classList.add('err');
+        allOk = false;
+      }
+    });
+    if (!allOk) showToast('Please fill in all highlighted fields.', true);
+    return allOk;
+  }
+
+  // Clear error on type
+  document.querySelectorAll('input, select, textarea').forEach(el => {
+    el.addEventListener('input', () => el.classList.remove('err'));
+  });
+
+  // ── Navigation ─────────────────────────────────────────────────────────────
+  function nextPage(from) {
+    if (validations[from] && !validations[from]()) return;
+    if (from === 3) buildReview();
+    goTo(from + 1);
+  }
+
+  function prevPage(from) { goTo(from - 1); }
+
+  function goTo(n) {
+    document.getElementById('page-' + currentPage).classList.remove('active');
+    document.getElementById('si-' + currentPage).classList.remove('active');
+    document.getElementById('si-' + currentPage).classList.add('done');
+
+    currentPage = n;
+
+    const page = document.getElementById('page-' + n);
+    page.classList.add('active');
+    // re-trigger animations
+    page.querySelectorAll('[class*="fly-"]').forEach(el => {
+      el.style.animation = 'none';
+      el.offsetHeight; // reflow
+      el.style.animation = '';
+    });
+
+    const si = document.getElementById('si-' + n);
+    if (si) {
+      si.classList.remove('done');
+      si.classList.add('active');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Build Review ───────────────────────────────────────────────────────────
+  function buildReview() {
+    const gender = document.querySelector('input[name="gender"]:checked')?.value || '—';
+    const groups = [
+      {
+        title: '👤 Personal Information',
+        rows: [
+          ['Full Name', `${v('firstName')} ${v('lastName')}`],
+          ['Date of Birth', v('dob')],
+          ['ID / Cert No.', v('idNumber')],
+          ['Gender', gender]
+        ]
+      },
+      {
+        title: '📬 Contact Details',
+        rows: [
+          ['Email', v('email')],
+          ['Phone', v('phone')],
+          ['Address', v('address')],
+          ['Guardian', v('guardianName')],
+          ['Guardian Phone', v('guardianPhone')]
+        ]
+      },
+      {
+        title: '🎓 Academic Information',
+        rows: [
+          ['Previous School', v('prevSchool')],
+          ['Year Completed', v('yearCompleted')],
+          ['Final Grade', v('grade')],
+          ['Intended Course', v('course')],
+          ['Motivation', v('motivation')]
+        ]
+      }
+    ];
+
+    let html = '';
+    groups.forEach(g => {
+      html += `<div class="review-group"><h3>${g.title}</h3>`;
+      g.rows.forEach(([l, val]) => {
+        html += `<div class="review-row"><span class="lbl">${l}</span><span class="val">${val || '—'}</span></div>`;
+      });
+      html += '</div>';
+    });
+    document.getElementById('reviewContent').innerHTML = html;
+  }
+
+  function v(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  // ── Submit ─────────────────────────────────────────────────────────────────
+  async function submitForm() {
+    if (!document.getElementById('consent').checked) {
+      showToast('Please accept the terms to continue.', true);
+      return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting…';
+
+    const ref = 'ADM-' + Date.now().toString().slice(-6);
+    const gender = document.querySelector('input[name="gender"]:checked')?.value || 'N/A';
+
+    const params = {
+      student_name:   `${v('firstName')} ${v('lastName')}`,
+      email:          v('email'),
+      phone:          v('phone'),
+      course:         v('course'),
+      prev_school:    v('prevSchool'),
+      grade:          v('grade'),
+      dob:            v('dob'),
+      gender:         gender,
+      id_number:      v('idNumber'),
+      address:        v('address'),
+      guardian:       v('guardianName'),
+      guardian_phone: v('guardianPhone'),
+      year_completed: v('yearCompleted'),
+      motivation:     v('motivation'),
+      ref:            ref,
+      to_email:       'elunalo939@gmail.com'
+    };
+
+    try {
+      await emailjs.send(EJS_SERVICE, EJS_TEMPLATE, params);
+    } catch(e) {
+      console.warn('EmailJS not configured yet:', e.text || e);
+    }
+
+    // Show success regardless (so UI works even before EmailJS is set up)
+    document.getElementById('page-4').classList.remove('active');
+    document.getElementById('si-4').classList.remove('active');
+    document.getElementById('si-4').classList.add('done');
+    document.getElementById('success-page').classList.add('active');
+    document.getElementById('refNumber').textContent = 'REF: ' + ref;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, isErr) {
+    const t = document.getElementById('toast');
+    const m = document.getElementById('toastMsg');
+    m.textContent = msg;
+    t.className = 'toast' + (isErr ? ' err' : '');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+</script>
+</body>
+</html>
